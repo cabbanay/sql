@@ -1,4 +1,4 @@
-/* ASSIGNMENT 2 */
+-- /* ASSIGNMENT 2 */
 --Please write responses between the QUERY # and END QUERY blocks
 /* SECTION 2 */
 
@@ -23,7 +23,11 @@ Edit the appropriate columns -- you're making two edits -- and the NULL rows wil
 All the other rows will remain the same. */
 --QUERY 1
 
-
+SELECT 
+product_name
+,coalesce(product_size,'')
+,coalesce (product_qty_type,'unit')
+FROM product;
 
 
 --END QUERY
@@ -41,7 +45,10 @@ HINT: One of these approaches uses ROW_NUMBER() and one uses DENSE_RANK().
 Filter the visits to dates before April 29, 2022. */
 --QUERY 2
 
-
+SELECT*
+,row_number() OVER(PARTITION BY customer_id ORDER BY market_date ASC) as visit_rank
+FROM customer_purchases
+WHERE market_date < 2022-04-29;
 
 
 --END QUERY
@@ -52,9 +59,19 @@ then write another query that uses this one as a subquery (or temp table) and fi
 only the customer’s most recent visit.
 HINT: Do not use the previous visit dates filter. */
 --QUERY 3
+DROP TABLE IF EXISTS temp.recent_visit;
 
+CREATE TABLE temp.recent_visit AS
 
+	SELECT *
+	,row_number() OVER(PARTITION BY customer_id ORDER BY market_date DESC) as visit_rank
+	FROM customer_purchases
+	;
 
+	SELECT *
+	FROM recent_visit
+	WHERE visit_rank = 1
+	;
 
 --END QUERY
 
@@ -66,7 +83,10 @@ You can make this a running count by including an ORDER BY within the PARTITION 
 Filter the visits to dates before April 29, 2022. */
 --QUERY 4
 
-
+SELECT *
+,count(customer_id) OVER(PARTITION BY product_id ORDER BY customer_id ) as purchase_by_customer
+FROM customer_purchases
+where market_date < 2022-04-29;
 
 
 --END QUERY
@@ -85,8 +105,28 @@ Remove any trailing or leading whitespaces. Don't just use a case statement for 
 Hint: you might need to use INSTR(product_name,'-') to find the hyphens. INSTR will help split the column. */
 --QUERY 5
 
+DROP TABLE IF EXISTS temp.jo_table;
 
+CREATE TABLE temp.jo_table AS
 
+	SELECT product_name
+	,LTRIM(RTRIM(product_name)) as clean_product_name
+	FROM product;
+
+SELECT clean_product_name
+	,substr(clean_product_name, -9,9)as jar_or_organic
+	FROM temp.jo_table
+	WHERE instr(product_name, '- Organic') >0
+	
+UNION 
+SELECT clean_product_name
+	
+	,substr(clean_product_name, -5,9) as jar_or_organic
+	FROM temp.jo_table
+	WHERE instr(product_name,'- Jar') > 0
+	;
+	
+/*Couldn't figure out how to attach the null values*/
 
 --END QUERY
 
@@ -94,7 +134,9 @@ Hint: you might need to use INSTR(product_name,'-') to find the hyphens. INSTR w
 /* 2. Filter the query to show any product_size value that contain a number with REGEXP. */
 --QUERY 6
 
-
+SELECT *
+FROM product
+WHERE product_size REGEXP '[0-9]';
 
 
 --END QUERY
@@ -112,6 +154,35 @@ with a UNION binding them. */
 --QUERY 7
 
 
+DROP TABLE IF EXISTS temp.sales_minmax;
+
+CREATE TABLE temp.sales_minmax AS
+
+SELECT
+product_id
+,market_date
+,quantity
+,cost_per_quantity
+,quantity*cost_per_quantity as sales
+FROM customer_purchases;
+
+SELECT*
+
+FROM (
+	SELECT*
+	,row_number() OVER(PARTITION BY market_date ORDER BY sales DESC) as best_day
+	FROM sales_minmax)
+	WHERE best_day = 1
+
+UNION
+
+SELECT*
+
+FROM (
+	SELECT*
+	,row_number() OVER(PARTITION BY market_date ORDER BY sales asc) as worst_day
+	FROM sales_minmax)
+	WHERE worst_day = 1;
 
 
 --END QUERY
@@ -132,7 +203,15 @@ How many customers are there (y).
 Before your final group by you should have the product of those two queries (x*y).  */
 --QUERY 8
 
+DROP TABLE IF EXISTS temp.ven_name;
+DROP TABLE IF EXISTS temp. prod_name;
 
+CREATE TABLE temp.ven_name AS
+
+	SELECT vendor_name, product_name
+	FROM vendor, product;
+
+--I do not understand what this question is asking
 
 
 --END QUERY
@@ -144,9 +223,21 @@ This table will contain only products where the `product_qty_type = 'unit'`.
 It should use all of the columns from the product table, as well as a new column for the `CURRENT_TIMESTAMP`.  
 Name the timestamp column `snapshot_timestamp`. */
 --QUERY 9
+DROP TABLE IF EXISTS product_units;
 
+CREATE TABLE product_units as
+	SELECT product_id
+	,product_name
+	,product_size
+	,product_category_id
+	,product_qty_type
+	,CURRENT_TIMESTAMP as snapshot_timestamp
+		
+	FROM product
+	WHERE product_qty_type = 'unit';
 
-
+SELECT * 
+FROM product_units;
 
 --END QUERY
 
@@ -156,8 +247,10 @@ This can be any product you desire (e.g. add another record for Apple Pie). */
 --QUERY 10
 
 
+INSERT INTO product_units(product_id,product_name,product_size,product_category_id,product_qty_type,snapshot_timestamp)
+		VALUES (24,'Apple Caramel Pie','large','3','unit',CURRENT_TIMESTAMP);
 
-
+SELECT * from product_units;
 --END QUERY
 
 
@@ -167,9 +260,10 @@ This can be any product you desire (e.g. add another record for Apple Pie). */
 HINT: If you don't specify a WHERE clause, you are going to have a bad time.*/
 --QUERY 11
 
+DELETE FROM product_units
+	WHERE product_id = 7;
 
-
-
+SELECT * from product_units;
 --END QUERY
 
 
@@ -192,9 +286,9 @@ When you have all of these components, you can run the update statement. */
 --QUERY 12
 
 
-
-
 --END QUERY
 
+ALTER TABLE product_units
+ADD current_quantity INT;
 
-
+-- cannot figure this one out

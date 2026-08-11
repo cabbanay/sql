@@ -57,6 +57,9 @@ The store wants to keep customer addresses. Propose two architectures for the CU
 
 ```
 Your answer...
+
+In a type 1 table, the customer’s address table could be one that contains a minimal amount of information – customer address, date collected, customer name and customer_id. This would be a simpler table as it would not keep track of changes over time, such as the customer’s address changing. There would not be nearly as much version control implemented. Changes would be overwritten.
+In contrast, in a type 2 table, changes would be retained. Alongside the other columns, there would be a column or columns of timestamps linking the particular customer to as many addresses as they have had during a preset time period. This would allow the store to keep track of changes in the customer’s address history for as long as they choose to keep this data in their customer_address table.
 ```
 
 ***
